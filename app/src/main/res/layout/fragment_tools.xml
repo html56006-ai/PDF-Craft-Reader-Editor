@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_white"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_white"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="Quick PDF Tools"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnToolAddText"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="8dp"
+            android:backgroundTint="@color/btn_purple"
+            android:text="Add Text"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white" />
+
+        <Button
+            android:id="@+id/btnToolSign"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="8dp"
+            android:backgroundTint="@color/btn_teal"
+            android:text="Sign PDF"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white" />
+
+        <Button
+            android:id="@+id/btnToolInsertImage"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="8dp"
+            android:backgroundTint="@color/btn_blue"
+            android:text="Insert Image"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white" />
+
+        <Button
+            android:id="@+id/btnToolHighlight"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:backgroundTint="@color/btn_orange"
+            android:text="Highlight"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white" />
+
+    </LinearLayout>
+</ScrollView>
