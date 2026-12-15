@@ -31,7 +31,7 @@
             <LinearLayout
                 android:id="@+id/btnImageToPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#FB8C00"
@@ -42,7 +42,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_image" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -57,7 +57,7 @@
             <LinearLayout
                 android:id="@+id/btnScanToPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#8E24AA"
@@ -68,7 +68,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_image" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -91,7 +91,7 @@
             <LinearLayout
                 android:id="@+id/btnWordToPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#1E88E5"
@@ -102,7 +102,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_doc" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -117,7 +117,7 @@
             <LinearLayout
                 android:id="@+id/btnPdfToWord"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#00897B"
@@ -128,7 +128,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_doc" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -151,7 +151,7 @@
             <LinearLayout
                 android:id="@+id/btnTextToPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#3949AB"
@@ -162,7 +162,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_doc" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -177,7 +177,7 @@
             <LinearLayout
                 android:id="@+id/btnPdfToImage"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#2E7D32"
@@ -188,7 +188,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_image" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -204,7 +204,7 @@
         <LinearLayout
             android:id="@+id/btnPdfToLongImage"
             android:layout_width="match_parent"
-            android:layout_height="82dp"
+            android:layout_height="84dp"
             android:layout_marginBottom="16dp"
             android:background="#EF6C00"
             android:gravity="center"
@@ -214,7 +214,7 @@
             <ImageView
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:src="@drawable/ic_tool_vector" />
+                android:src="@drawable/ic_vec_image" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -246,7 +246,7 @@
             <LinearLayout
                 android:id="@+id/btnAddText"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="#8E24AA"
@@ -257,7 +257,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_edit" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -272,7 +272,7 @@
             <LinearLayout
                 android:id="@+id/btnEditText"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
@@ -284,7 +284,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_edit" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -299,7 +299,7 @@
             <LinearLayout
                 android:id="@+id/btnSignPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="#00897B"
@@ -310,7 +310,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_edit" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -333,7 +333,7 @@
             <LinearLayout
                 android:id="@+id/btnInsertImage"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#1E88E5"
@@ -344,7 +344,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_image" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -359,7 +359,7 @@
             <LinearLayout
                 android:id="@+id/btnHighlight"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#FB8C00"
@@ -370,7 +370,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_edit" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -403,7 +403,7 @@
             <LinearLayout
                 android:id="@+id/btnImportFilesHome"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#1E88E5"
@@ -414,7 +414,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_folder" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -429,7 +429,7 @@
             <LinearLayout
                 android:id="@+id/btnCreateFolder"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#3949AB"
@@ -440,7 +440,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_folder" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -463,7 +463,7 @@
             <LinearLayout
                 android:id="@+id/btnRecycleBin"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#2E7D32"
@@ -474,7 +474,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_folder" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -489,7 +489,7 @@
             <LinearLayout
                 android:id="@+id/btnPrintPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#00897B"
@@ -500,7 +500,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_doc" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -533,7 +533,7 @@
             <LinearLayout
                 android:id="@+id/btnMergePdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#3949AB"
@@ -544,7 +544,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_folder" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -559,7 +559,7 @@
             <LinearLayout
                 android:id="@+id/btnSplitPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#00897B"
@@ -570,7 +570,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_folder" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -593,7 +593,7 @@
             <LinearLayout
                 android:id="@+id/btnManagePages"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#8E24AA"
@@ -604,7 +604,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_doc" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -619,7 +619,7 @@
             <LinearLayout
                 android:id="@+id/btnCompressPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#FB8C00"
@@ -630,7 +630,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_lock" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -652,7 +652,7 @@
             <LinearLayout
                 android:id="@+id/btnLockPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="#E53935"
@@ -663,7 +663,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_lock" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -678,7 +678,7 @@
             <LinearLayout
                 android:id="@+id/btnUnlockPdf"
                 android:layout_width="0dp"
-                android:layout_height="82dp"
+                android:layout_height="84dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="#1E88E5"
@@ -689,7 +689,7 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:src="@drawable/ic_tool_vector" />
+                    android:src="@drawable/ic_vec_lock" />
 
                 <TextView
                     android:layout_width="wrap_content"
