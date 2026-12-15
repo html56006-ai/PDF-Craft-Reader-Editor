@@ -3,20 +3,43 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_white"
-    android:padding="14dp">
+    android:background="#F8FAFC"
+    android:padding="12dp">
 
-    <TextView
-        android:id="@+id/tvFavoritesHeading"
+    <LinearLayout
+        android:id="@+id/favTopFilterRow"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Favorites"
-        android:textColor="@color/text_primary"
-        android:textSize="18sp"
-        android:textStyle="bold"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <Button
+            android:id="@+id/btnFavFilterAll"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:backgroundTint="#E8F0FE"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="All ▾"
+            android:textAllCaps="false"
+            android:textColor="#1A73E8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvFavoritesHeading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="Selected Favorites"
+            android:textColor="#111827"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFavoriteFiles"
@@ -26,32 +49,30 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvFavoritesHeading" />
+        app:layout_constraintTop_toBottomOf="@+id/favTopFilterRow" />
 
     <TextView
         android:id="@+id/tvFavoritesEmpty"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tap + Add to save daily files here"
-        android:textColor="@color/text_secondary"
+        android:text="Tap + to add PDF, Word, or Excel files"
+        android:textColor="#6B7280"
         android:textSize="14sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvFavoritesHeading" />
+        app:layout_constraintTop_toBottomOf="@+id/favTopFilterRow" />
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddFavorite"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:contentDescription="Add File to Favorites"
-        android:text="Add"
-        android:textColor="@color/bg_white"
-        app:backgroundTint="@color/pdf_red"
-        app:icon="@android:drawable/ic_input_add"
-        app:iconTint="@color/bg_white"
+        android:layout_margin="12dp"
+        android:contentDescription="Add File"
+        android:src="@android:drawable/ic_input_add"
+        app:backgroundTint="#1E88E5"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:tint="#FFFFFF" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
