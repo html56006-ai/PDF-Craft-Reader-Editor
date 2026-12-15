@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -87,7 +87,6 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="@color/bg_white"
-        app:headerLayout="@null"
         app:itemIconTint="@color/pdf_red"
         app:itemTextColor="@color/text_primary"
         app:menu="@menu/drawer_menu">
