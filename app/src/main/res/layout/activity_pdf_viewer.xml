@@ -3,17 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_white">
+    android:background="#121212">
 
+    <!-- Top Viewer Bar -->
     <LinearLayout
         android:id="@+id/viewerTopBar"
         android:layout_width="0dp"
         android:layout_height="56dp"
-        android:background="@color/pdf_red"
+        android:background="#1E1E1E"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -25,110 +26,253 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
             android:src="@android:drawable/ic_menu_revert"
-            app:tint="@color/bg_white" />
+            app:tint="#FFFFFF" />
 
         <TextView
             android:id="@+id/tvViewerFileName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Document.pdf"
-            android:textColor="@color/bg_white"
+            android:textColor="#FFFFFF"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnTogglePointer"
+        <ImageButton
+            android:id="@+id/btnZoomOut"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Zoom Out"
+            android:src="@android:drawable/btn_minus"
+            app:tint="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/tvZoomLevel"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:backgroundTint="@color/btn_blue"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="Pointer: OFF"
-            android:textAllCaps="false"
-            android:textColor="@color/bg_white"
+            android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="100%"
+            android:textColor="#E0E0E0"
             android:textSize="12sp" />
+
+        <ImageButton
+            android:id="@+id/btnZoomIn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Zoom In"
+            android:src="@android:drawable/btn_plus"
+            app:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/btnRotatePage"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Rotate Page"
+            android:src="@android:drawable/ic_popup_sync"
+            app:tint="#90CAF9" />
+
+        <Button
+            android:id="@+id/btnAutoRotateToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:backgroundTint="#2E7D32"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="Auto: ON"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- Continuous Scrollable PDF Pages + Hand Pointer -->
     <FrameLayout
         android:id="@+id/pdfCanvasContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@color/bg_white"
+        android:background="#F5F7FA"
         app:layout_constraintBottom_toTopOf="@+id/viewerBottomBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/viewerTopBar">
 
-        <ImageView
-            android:id="@+id/ivPdfPage"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvPdfPages"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="PDF Page"
-            android:scaleType="fitCenter" />
+            android:clipToPadding="false"
+            android:padding="8dp" />
 
-        <View
-            android:id="@+id/lineHighlightGuide"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:background="#66E53935"
-            android:visibility="gone" />
-
+        <!-- Pure Hand Pointer Only (No Line) -->
         <ImageView
             android:id="@+id/ivVirtualPointer"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:contentDescription="Reading Pointer"
+            android:contentDescription="Hand Pointer"
+            android:elevation="8dp"
             android:src="@drawable/ic_hand_pointer"
             android:visibility="gone" />
     </FrameLayout>
 
+    <!-- Bottom Viewer Action Bar (Matching Reference Style + Pointer Toggle) -->
     <LinearLayout
         android:id="@+id/viewerBottomBar"
         android:layout_width="0dp"
-        android:layout_height="54dp"
-        android:background="@color/bg_card"
+        android:layout_height="60dp"
+        android:background="#1E1E1E"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
+        android:weightSum="6"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <Button
-            android:id="@+id/btnPrevPage"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:backgroundTint="@color/btn_indigo"
-            android:text="Prev"
-            android:textAllCaps="false"
-            android:textColor="@color/bg_white"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tvPageCounter"
+        <LinearLayout
+            android:id="@+id/actionViewMode"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Page 1 / 1"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/btnNextPage"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:backgroundTint="@color/btn_indigo"
-            android:text="Next"
-            android:textAllCaps="false"
-            android:textColor="@color/bg_white"
-            android:textSize="12sp" />
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@android:drawable/ic_menu_view"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="View mode"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/actionEditMode"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@android:drawable/ic_menu_edit"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Edit"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/actionManageMode"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@android:drawable/ic_menu_manage"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Manage"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/actionShareMode"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@android:drawable/ic_menu_share"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Share"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/actionPointerToggle"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/ivPointerActionIcon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_hand_pointer"
+                app:tint="#FF8A80" />
+
+            <TextView
+                android:id="@+id/tvPointerActionLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Pointer OFF"
+                android:textColor="#FF8A80"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/actionToolsMode"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@android:drawable/ic_menu_preferences"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Tools"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
