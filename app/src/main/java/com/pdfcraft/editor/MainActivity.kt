@@ -2,8 +2,13 @@ package com.pdfcraft.editor
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -25,14 +30,14 @@ import java.io.FileOutputStream
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var pendingAction: String = ""
 
     private val pickImportPdfLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             takePersistablePermission(uri)
-            val name = queryFileName(uri)
-            openPdfViewer(uri, name)
+            openPdfViewer(uri, queryFileName(uri))
         }
     }
 
@@ -62,6 +67,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val pickActionPdfLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            takePersistablePermission(uri)
+            when (pendingAction) {
+                "Split PDF" -> splitPdfFile(uri, queryFileName(uri))
+                "Compress PDF" -> compressPdfFile(uri, queryFileName(uri))
+                "PDF to Image" -> exportPdfPagesToImages(uri)
+                "Add Text", "Edit Text", "Sign PDF", "Highlight" -> showAnnotationDialog(uri, pendingAction)
+                else -> openPdfViewer(uri, queryFileName(uri))
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -82,15 +102,9 @@ class MainActivity : AppCompatActivity() {
 
         binding.navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.drawer_import_files -> {
-                    importPdfFile()
-                }
-                R.id.drawer_dark_mode -> {
-                    binding.switchDarkMode.isChecked = !binding.switchDarkMode.isChecked
-                }
-                R.id.drawer_keep_screen_on -> {
-                    binding.switchKeepScreenOn.isChecked = !binding.switchKeepScreenOn.isChecked
-                }
+                R.id.drawer_import_files -> importPdfFile()
+                R.id.drawer_dark_mode -> binding.switchDarkMode.isChecked = !binding.switchDarkMode.isChecked
+                R.id.drawer_keep_screen_on -> binding.switchKeepScreenOn.isChecked = !binding.switchKeepScreenOn.isChecked
             }
             binding.drawerLayout.closeDrawer(Gravity.START)
             true
@@ -212,14 +226,159 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showAnnotationDialog(uri: Uri, toolType: String) {
+        val input = EditText(this)
+        input.hint = if (toolType == "Sign PDF") "Enter signature text / initials" else "Enter text or note for Page 1"
+        AlertDialog.Builder(this)
+            .setTitle(toolType)
+            .setView(input)
+            .setPositiveButton("Apply & Save") { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.isNotEmpty()) {
+                    applyTextOrSignToFirstPage(uri, value, toolType)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun applyTextOrSignToFirstPage(uri: Uri, noteText: String, toolType: String) {
+        try {
+            contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val renderer = PdfRenderer(pfd)
+                val doc = PdfDocument()
+                for (i in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(i)
+                    val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val canvas = Canvas(bitmap)
+
+                    if (i == 0) {
+                        if (toolType == "Highlight") {
+                            val hlPaint = Paint().apply {
+                                color = Color.parseColor("#66FFEB3B")
+                            }
+                            canvas.drawRect(36f, 70f, (bitmap.width - 36).toFloat(), 115f, hlPaint)
+                        }
+                        val textPaint = Paint().apply {
+                            color = if (toolType == "Sign PDF") Color.parseColor("#1E88E5") else Color.parseColor("#E53935")
+                            textSize = 24f
+                            isFakeBoldText = true
+                        }
+                        canvas.drawText(noteText, 48f, 102f, textPaint)
+                    }
+
+                    val outPage = doc.startPage(PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, i + 1).create())
+                    outPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
+                    doc.finishPage(outPage)
+                    page.close()
+                }
+                renderer.close()
+
+                val outFile = File(getOutputDir(), "PDFCraft_Edited_${System.currentTimeMillis()}.pdf")
+                FileOutputStream(outFile).use { doc.writeTo(it) }
+                doc.close()
+
+                Toast.makeText(this, "Saved: ${outFile.name}", Toast.LENGTH_LONG).show()
+                openPdfViewer(Uri.fromFile(outFile), outFile.name)
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Edit error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun splitPdfFile(uri: Uri, baseName: String) {
+        try {
+            contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val renderer = PdfRenderer(pfd)
+                val outDir = getOutputDir()
+                val cleanBase = baseName.removeSuffix(".pdf")
+                for (i in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(i)
+                    val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+
+                    val doc = PdfDocument()
+                    val outPage = doc.startPage(PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, 1).create())
+                    outPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
+                    doc.finishPage(outPage)
+
+                    val pageFile = File(outDir, "${cleanBase}_Page_${i + 1}.pdf")
+                    FileOutputStream(pageFile).use { doc.writeTo(it) }
+                    doc.close()
+                    page.close()
+                }
+                renderer.close()
+                Toast.makeText(this, "Split into ${outDir.listFiles()?.size ?: 0} files", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Split error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun compressPdfFile(uri: Uri, baseName: String) {
+        try {
+            contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val renderer = PdfRenderer(pfd)
+                val doc = PdfDocument()
+                for (i in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(i)
+                    val scaledW = (page.width * 0.7f).toInt().coerceAtLeast(200)
+                    val scaledH = (page.height * 0.7f).toInt().coerceAtLeast(200)
+                    val bitmap = Bitmap.createBitmap(scaledW, scaledH, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+
+                    val outPage = doc.startPage(PdfDocument.PageInfo.Builder(scaledW, scaledH, i + 1).create())
+                    outPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
+                    doc.finishPage(outPage)
+                    page.close()
+                }
+                renderer.close()
+
+                val cleanBase = baseName.removeSuffix(".pdf")
+                val outFile = File(getOutputDir(), "${cleanBase}_Compressed.pdf")
+                FileOutputStream(outFile).use { doc.writeTo(it) }
+                doc.close()
+
+                Toast.makeText(this, "Compressed: ${outFile.name}", Toast.LENGTH_LONG).show()
+                openPdfViewer(Uri.fromFile(outFile), outFile.name)
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Compress error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun exportPdfPagesToImages(uri: Uri) {
+        try {
+            contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val renderer = PdfRenderer(pfd)
+                val outDir = getOutputDir()
+                for (i in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(i)
+                    val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val imgFile = File(outDir, "PDFCraft_Page_${i + 1}_${System.currentTimeMillis()}.png")
+                    FileOutputStream(imgFile).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
+                    }
+                    page.close()
+                }
+                renderer.close()
+                Toast.makeText(this, "Exported ${renderer.pageCount} page images", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Export image error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun createPdfFromText(text: String) {
         try {
             val doc = PdfDocument()
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
             val page = doc.startPage(pageInfo)
-            val paint = android.graphics.Paint().apply {
+            val paint = Paint().apply {
                 textSize = 14f
-                color = android.graphics.Color.BLACK
+                color = Color.BLACK
             }
             var y = 50f
             for (line in text.split("\n")) {
@@ -228,8 +387,7 @@ class MainActivity : AppCompatActivity() {
             }
             doc.finishPage(page)
 
-            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
-            val outFile = File(outDir, "PDFCraft_Text_${System.currentTimeMillis()}.pdf")
+            val outFile = File(getOutputDir(), "PDFCraft_Text_${System.currentTimeMillis()}.pdf")
             FileOutputStream(outFile).use { doc.writeTo(it) }
             doc.close()
 
@@ -249,14 +407,13 @@ class MainActivity : AppCompatActivity() {
                     if (bitmap != null) {
                         val pageInfo = PdfDocument.PageInfo.Builder(595, 842, index + 1).create()
                         val page = doc.startPage(pageInfo)
-                        val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, 515, 720, true)
+                        val scaled = Bitmap.createScaledBitmap(bitmap, 515, 720, true)
                         page.canvas.drawBitmap(scaled, 40f, 60f, null)
                         doc.finishPage(page)
                     }
                 }
             }
-            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
-            val outFile = File(outDir, "PDFCraft_Images_${System.currentTimeMillis()}.pdf")
+            val outFile = File(getOutputDir(), "PDFCraft_Images_${System.currentTimeMillis()}.pdf")
             FileOutputStream(outFile).use { doc.writeTo(it) }
             doc.close()
 
@@ -273,15 +430,15 @@ class MainActivity : AppCompatActivity() {
             var pageNumber = 1
             for (uri in uris) {
                 contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-                    val renderer = android.graphics.pdf.PdfRenderer(pfd)
+                    val renderer = PdfRenderer(pfd)
                     for (i in 0 until renderer.pageCount) {
                         val srcPage = renderer.openPage(i)
-                        val bitmap = android.graphics.Bitmap.createBitmap(
+                        val bitmap = Bitmap.createBitmap(
                             srcPage.width,
                             srcPage.height,
-                            android.graphics.Bitmap.Config.ARGB_8888
+                            Bitmap.Config.ARGB_8888
                         )
-                        srcPage.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        srcPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         val pageInfo = PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, pageNumber++).create()
                         val outPage = doc.startPage(pageInfo)
                         outPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
@@ -291,8 +448,7 @@ class MainActivity : AppCompatActivity() {
                     renderer.close()
                 }
             }
-            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
-            val outFile = File(outDir, "PDFCraft_Merged_${System.currentTimeMillis()}.pdf")
+            val outFile = File(getOutputDir(), "PDFCraft_Merged_${System.currentTimeMillis()}.pdf")
             FileOutputStream(outFile).use { doc.writeTo(it) }
             doc.close()
 
@@ -351,7 +507,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun launchPdfAction(actionName: String) {
-        Toast.makeText(this, "$actionName selected", Toast.LENGTH_SHORT).show()
+        pendingAction = actionName
+        pickActionPdfLauncher.launch(arrayOf("application/pdf"))
     }
 
     fun openPdfViewer(uri: Uri, fileName: String) {
@@ -361,6 +518,12 @@ class MainActivity : AppCompatActivity() {
             putExtra("pdf_name", fileName)
         }
         startActivity(intent)
+    }
+
+    private fun getOutputDir(): File {
+        val dir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+        if (!dir.exists()) dir.mkdirs()
+        return dir
     }
 
     private fun takePersistablePermission(uri: Uri) {
