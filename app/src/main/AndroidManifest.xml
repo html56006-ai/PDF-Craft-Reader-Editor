@@ -23,6 +23,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PdfViewerActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
