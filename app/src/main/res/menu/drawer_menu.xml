@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/drawer_import_files"
+        android:icon="@android:drawable/ic_input_add"
+        android:title="Import Files" />
+
+    <item
+        android:id="@+id/drawer_dark_mode"
+        android:icon="@android:drawable/ic_menu_day"
+        android:title="Dark Mode"
+        android:checkableBehavior="none" />
+
+    <item
+        android:id="@+id/drawer_keep_screen_on"
+        android:icon="@android:drawable/ic_lock_idle_lock"
+        android:title="Keep Screen On"
+        android:checkableBehavior="none" />
+</menu>
