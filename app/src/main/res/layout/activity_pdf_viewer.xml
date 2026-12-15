@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_white">
+
+    <!-- Top Viewer Bar -->
+    <LinearLayout
+        android:id="@+id/viewerTopBar"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:background="@color/pdf_red"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnBackViewer"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/bg_white" />
+
+        <TextView
+            android:id="@+id/tvViewerFileName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Document.pdf"
+            android:textColor="@color/bg_white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnTogglePointer"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:backgroundTint="@color/btn_blue"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="Pointer: OFF"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- PDF Page Canvas + Interactive Reading Pointer Layer -->
+    <FrameLayout
+        android:id="@+id/pdfCanvasContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/bg_white"
+        app:layout_constraintBottom_toTopOf="@+id/viewerBottomBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/viewerTopBar">
+
+        <ImageView
+            android:id="@+id/ivPdfPage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="PDF Page"
+            android:scaleType="fitCenter" />
+
+        <!-- Horizontal Line Indicator Showing Which Line Pointer Is On -->
+        <View
+            android:id="@+id/lineHighlightGuide"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:background="#66E53935"
+            android:visibility="gone" />
+
+        <!-- Virtual Hand / Cursor Pointer -->
+        <ImageView
+            android:id="@+id/ivVirtualPointer"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="Reading Pointer"
+            android:src="@drawable/ic_hand_pointer"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Bottom Page Controls -->
+    <LinearLayout
+        android:id="@+id/viewerBottomBar"
+        android:layout_width="0dp"
+        android:layout_height="54dp"
+        android:background="@color/bg_card"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <Button
+            android:id="@+id/btnPrevPage"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:backgroundTint="@color/btn_indigo"
+            android:text="Prev"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvPageCounter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Page 1 / 1"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnNextPage"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:backgroundTint="@color/btn_indigo"
+            android:text="Next"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
