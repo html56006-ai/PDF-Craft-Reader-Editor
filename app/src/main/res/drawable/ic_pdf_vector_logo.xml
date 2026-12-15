@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- White / Light Card Background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,14 H64 L84,34 V94 H24 Z" />
+
+    <!-- Folded Top-Right Corner -->
+    <path
+        android:fillColor="#FFCDD2"
+        android:pathData="M64,14 V34 H84 Z" />
+
+    <!-- Document Border -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M24,14 L64,14 L84,34 L84,94 L24,94 Z M28,18 L28,90 L80,90 L80,36 L62,18 Z" />
+
+    <!-- Red PDF Badge -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M18,54 H90 V80 H18 Z" />
+
+    <!-- Stylized Vector PDF Mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,60 H36 C39,60 41,62 41,65 C41,68 39,70 36,70 H32 V74 H28 Z M32,63 V67 H35.5 C36.5,67 37,66.4 37,65.5 C37,64.6 36.5,63 35.5,63 Z M46,60 H54 C57.5,60 60,62.5 60,67 C60,71.5 57.5,74 54,74 H46 Z M50,63 V71 H53.5 C55.3,71 56,69.5 56,67 C56,64.5 55.3,63 53.5,63 Z M65,60 H78 V63.5 H69 V65.5 H76 V69 H69 V74 H65 Z" />
+</vector>
