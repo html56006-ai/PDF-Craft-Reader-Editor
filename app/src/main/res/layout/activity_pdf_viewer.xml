@@ -41,40 +41,21 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <ImageButton
-            android:id="@+id/btnZoomOut"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Zoom Out"
-            android:src="@android:drawable/btn_minus"
-            app:tint="#FFFFFF" />
-
         <TextView
-            android:id="@+id/tvZoomLevel"
+            android:id="@+id/tvZoomBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:text="100%"
-            android:textColor="#E0E0E0"
+            android:textColor="#BBDEFB"
             android:textSize="12sp" />
 
         <ImageButton
-            android:id="@+id/btnZoomIn"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Zoom In"
-            android:src="@android:drawable/btn_plus"
-            app:tint="#FFFFFF" />
-
-        <ImageButton
             android:id="@+id/btnRotatePage"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Rotate Page"
+            android:contentDescription="Rotate"
             android:src="@android:drawable/ic_popup_sync"
             app:tint="#90CAF9" />
 
@@ -91,7 +72,7 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- Continuous Scrollable PDF Pages + Hand Pointer -->
+    <!-- Touch Zoom + Scrollable PDF Pages + Pure Hand Pointer -->
     <FrameLayout
         android:id="@+id/pdfCanvasContainer"
         android:layout_width="0dp"
@@ -109,7 +90,7 @@
             android:clipToPadding="false"
             android:padding="8dp" />
 
-        <!-- Pure Hand Pointer Only (No Line) -->
+        <!-- Hand Pointer Only (No Horizontal/Vertical Line) -->
         <ImageView
             android:id="@+id/ivVirtualPointer"
             android:layout_width="44dp"
@@ -120,7 +101,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Bottom Viewer Action Bar (Matching Reference Style + Pointer Toggle) -->
+    <!-- Bottom Viewer Action Bar -->
     <LinearLayout
         android:id="@+id/viewerBottomBar"
         android:layout_width="0dp"
