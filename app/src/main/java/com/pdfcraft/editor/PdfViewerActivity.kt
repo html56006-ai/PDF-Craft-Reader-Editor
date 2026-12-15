@@ -31,6 +31,8 @@ import com.pdfcraft.editor.databinding.ActivityPdfViewerBinding
 import com.pdfcraft.editor.databinding.ItemPdfPageBinding
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import kotlin.math.abs
 
 class PdfViewerActivity : AppCompatActivity() {
 
@@ -38,6 +40,7 @@ class PdfViewerActivity : AppCompatActivity() {
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
     private val pageBitmaps = mutableListOf<Bitmap>()
+    private val loadExecutor = Executors.newSingleThreadExecutor()
 
     private var isPointerEnabled = false
     private var areBarsHidden = false
@@ -46,6 +49,10 @@ class PdfViewerActivity : AppCompatActivity() {
     private var scaleFactor = 1.0f
     private var currentUri: Uri? = null
     private var currentFileName: String = "Document.pdf"
+
+    private var downX = 0f
+    private var downY = 0f
+    private var movedDuringTouch = false
 
     private lateinit var scaleDetector: ScaleGestureDetector
     private lateinit var gestureDetector: GestureDetector
@@ -67,7 +74,7 @@ class PdfViewerActivity : AppCompatActivity() {
         setupBottomActions()
 
         if (currentUri != null) {
-            loadPdfPages(currentUri!!)
+            loadPdfPagesAsync(currentUri!!)
         } else {
             Toast.makeText(this, "Invalid PDF file", Toast.LENGTH_SHORT).show()
             finish()
@@ -77,7 +84,7 @@ class PdfViewerActivity : AppCompatActivity() {
     private fun setupTouchInteractions() {
         scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
-                scaleFactor = (scaleFactor * detector.scaleFactor).coerceIn(1.0f, 3.5f)
+                scaleFactor = (scaleFactor * detector.scaleFactor).coerceIn(0.8f, 4.0f)
                 applyZoomAndRotation()
                 return true
             }
@@ -85,11 +92,8 @@ class PdfViewerActivity : AppCompatActivity() {
 
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                if (!isPointerEnabled) {
-                    toggleBarsAndStatusBar()
-                    return true
-                }
-                return false
+                toggleBarsAndStatusBar()
+                return true
             }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
@@ -101,16 +105,24 @@ class PdfViewerActivity : AppCompatActivity() {
 
         binding.rvPdfPages.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
             override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                if (isPointerEnabled && e.pointerCount == 1) {
-                    moveHandPointer(e.x, e.y)
+                if (e.pointerCount >= 2) {
+                    scaleDetector.onTouchEvent(e)
+                    return true
+                }
+                if (isPointerEnabled) {
+                    handlePointerTouch(e)
                     return true
                 }
                 return false
             }
 
             override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
-                if (isPointerEnabled && e.pointerCount == 1) {
-                    moveHandPointer(e.x, e.y)
+                if (e.pointerCount >= 2) {
+                    scaleDetector.onTouchEvent(e)
+                    return
+                }
+                if (isPointerEnabled) {
+                    handlePointerTouch(e)
                 }
             }
 
@@ -118,26 +130,42 @@ class PdfViewerActivity : AppCompatActivity() {
         })
 
         binding.pdfCanvasContainer.setOnTouchListener { _, event ->
-            gestureDetector.onTouchEvent(event)
-
             if (event.pointerCount >= 2) {
                 scaleDetector.onTouchEvent(event)
                 return@setOnTouchListener true
             }
-
-            if (isPointerEnabled && event.pointerCount == 1) {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                        moveHandPointer(event.x, event.y)
-                        return@setOnTouchListener true
-                    }
-                }
+            if (isPointerEnabled) {
+                handlePointerTouch(event)
+                return@setOnTouchListener true
             }
-
+            gestureDetector.onTouchEvent(event)
             if (scaleFactor > 1.02f) {
                 scaleDetector.onTouchEvent(event)
             }
             false
+        }
+    }
+
+    private fun handlePointerTouch(event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                movedDuringTouch = false
+                moveHandPointer(event.x, event.y)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (abs(event.x - downX) > 12f || abs(event.y - downY) > 12f) {
+                    movedDuringTouch = true
+                }
+                moveHandPointer(event.x, event.y)
+            }
+            MotionEvent.ACTION_UP -> {
+                moveHandPointer(event.x, event.y)
+                if (!movedDuringTouch) {
+                    toggleBarsAndStatusBar()
+                }
+            }
         }
     }
 
@@ -204,7 +232,6 @@ class PdfViewerActivity : AppCompatActivity() {
             scaleFactor = 1.0f
             currentRotation = 0f
             applyZoomAndRotation()
-            binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
             Toast.makeText(this, "Continuous Scroll View", Toast.LENGTH_SHORT).show()
         }
 
@@ -255,7 +282,7 @@ class PdfViewerActivity : AppCompatActivity() {
                 moveHandPointer(centerX.coerceAtLeast(0f), centerY.coerceAtLeast(0f))
                 binding.tvPointerActionLabel.text = "Pointer ON"
                 binding.tvPointerActionLabel.setTextColor(0xFF69F0AE.toInt())
-                Toast.makeText(this, "Pointer ON — Touch screen to move hand", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Pointer ON — Drag to move, tap to hide/show bars", Toast.LENGTH_SHORT).show()
             } else {
                 binding.ivVirtualPointer.visibility = View.GONE
                 binding.tvPointerActionLabel.text = "Pointer OFF"
@@ -326,23 +353,40 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadPdfPages(uri: Uri) {
-        try {
-            fileDescriptor = contentResolver.openFileDescriptor(uri, "r")
-            if (fileDescriptor != null) {
-                pdfRenderer = PdfRenderer(fileDescriptor!!)
-                val renderer = pdfRenderer!!
-                for (i in 0 until renderer.pageCount) {
-                    val page = renderer.openPage(i)
-                    val bitmap = Bitmap.createBitmap(
-                        page.width * 2,
-                        page.height * 2,
-                        Bitmap.Config.ARGB_8888
-                    )
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    pageBitmaps.add(bitmap)
-                    page.close()
+    private fun loadPdfPagesAsync(uri: Uri) {
+        loadExecutor.execute {
+            val renderedList = mutableListOf<Bitmap>()
+            try {
+                val pfd = contentResolver.openFileDescriptor(uri, "r")
+                fileDescriptor = pfd
+                if (pfd != null) {
+                    val renderer = PdfRenderer(pfd)
+                    pdfRenderer = renderer
+                    for (i in 0 until renderer.pageCount) {
+                        val page = renderer.openPage(i)
+                        val scale = if (renderer.pageCount > 25) 1 else 2
+                        val bitmap = Bitmap.createBitmap(
+                            (page.width * scale).coerceAtLeast(100),
+                            (page.height * scale).coerceAtLeast(100),
+                            Bitmap.Config.ARGB_8888
+                        )
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        renderedList.add(bitmap)
+                        page.close()
+                    }
                 }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, "Cannot open PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                return@execute
+            }
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                pageBitmaps.clear()
+                pageBitmaps.addAll(renderedList)
 
                 binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
                 binding.rvPdfPages.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -364,14 +408,12 @@ class PdfViewerActivity : AppCompatActivity() {
                     override fun getItemCount(): Int = pageBitmaps.size
                 }
             }
-        } catch (e: Exception) {
-            Toast.makeText(this, "Cannot open PDF: ${e.message}", Toast.LENGTH_SHORT).show()
-            finish()
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        loadExecutor.shutdownNow()
         try {
             pageBitmaps.forEach { it.recycle() }
             pageBitmaps.clear()
