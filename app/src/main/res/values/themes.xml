@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.PDFCraft" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pdf_red</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:windowBackground">@color/bg_white</item>
+        <item name="android:statusBarColor">@color/pdf_red_dark</item>
+    </style>
+</resources>
