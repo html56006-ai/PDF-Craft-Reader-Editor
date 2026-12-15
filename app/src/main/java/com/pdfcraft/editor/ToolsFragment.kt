@@ -23,11 +23,33 @@ class ToolsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val main = activity as? MainActivity
-        binding.btnToolAddText.setOnClickListener { main?.launchPdfAction("Add Text") }
-        binding.btnToolSign.setOnClickListener { main?.launchPdfAction("Sign PDF") }
-        binding.btnToolInsertImage.setOnClickListener { main?.launchPdfAction("Insert Image") }
-        binding.btnToolHighlight.setOnClickListener { main?.launchPdfAction("Highlight") }
+        val main = activity as? MainActivity ?: return
+
+        binding.btnImageToPdf.setOnClickListener { main.pickImagesToPdf() }
+        binding.btnScanToPdf.setOnClickListener { main.launchPdfAction("Scan to PDF") }
+        binding.btnWordToPdf.setOnClickListener { main.launchPdfAction("Word to PDF") }
+        binding.btnPdfToWord.setOnClickListener { main.launchPdfAction("PDF to Word") }
+        binding.btnTextToPdf.setOnClickListener { main.showTextToPdfDialog() }
+        binding.btnPdfToImage.setOnClickListener { main.launchPdfAction("PDF to Image") }
+        binding.btnPdfToLongImage.setOnClickListener { main.launchPdfAction("PDF to Long Image") }
+
+        binding.btnAddText.setOnClickListener { main.launchPdfAction("Add Text") }
+        binding.btnEditText.setOnClickListener { main.launchPdfAction("Edit Text") }
+        binding.btnSignPdf.setOnClickListener { main.launchPdfAction("Sign PDF") }
+        binding.btnInsertImage.setOnClickListener { main.launchPdfAction("Insert Image") }
+        binding.btnHighlight.setOnClickListener { main.launchPdfAction("Highlight") }
+
+        binding.btnImportFilesHome.setOnClickListener { main.importPdfFile() }
+        binding.btnCreateFolder.setOnClickListener { main.showCreateFolderDialog() }
+        binding.btnRecycleBin.setOnClickListener { main.showRecycleBinInfo() }
+        binding.btnPrintPdf.setOnClickListener { main.pickPdfToPrint() }
+
+        binding.btnMergePdf.setOnClickListener { main.pickMultiplePdfsToMerge() }
+        binding.btnSplitPdf.setOnClickListener { main.launchPdfAction("Split PDF") }
+        binding.btnManagePages.setOnClickListener { main.launchPdfAction("Manage Pages") }
+        binding.btnCompressPdf.setOnClickListener { main.launchPdfAction("Compress PDF") }
+        binding.btnLockPdf.setOnClickListener { main.launchPdfAction("Lock PDF") }
+        binding.btnUnlockPdf.setOnClickListener { main.launchPdfAction("Unlock PDF") }
     }
 
     override fun onDestroyView() {
