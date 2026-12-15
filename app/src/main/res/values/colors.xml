@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core PDF Craft Theme -->
+    <color name="pdf_red">#E53935</color>
+    <color name="pdf_red_dark">#B71C1C</color>
+    <color name="pdf_red_light">#FFEBEE</color>
+
+    <color name="bg_white">#FFFFFF</color>
+    <color name="bg_card">#F9FAFB</color>
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#4B5563</color>
+    <color name="divider_gray">#E5E7EB</color>
+
+    <!-- Colorful Action Buttons -->
+    <color name="btn_red">#E53935</color>        <!-- Lock PDF -->
+    <color name="btn_blue">#1E88E5</color>       <!-- Unlock PDF -->
+    <color name="btn_green">#2E7D32</color>      <!-- Recycle Bin -->
+    <color name="btn_orange">#EF6C00</color>     <!-- Convert / Scan -->
+    <color name="btn_purple">#6A1B9A</color>     <!-- Edit / Sign -->
+    <color name="btn_teal">#00897B</color>       <!-- Print / Merge -->
+    <color name="btn_indigo">#3949AB</color>     <!-- Split / Manage Pages -->
+</resources>
