@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="@color/bg_white">
 
-    <!-- Top Viewer Bar -->
     <LinearLayout
         android:id="@+id/viewerTopBar"
         android:layout_width="0dp"
@@ -54,7 +53,6 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- PDF Page Canvas + Interactive Reading Pointer Layer -->
     <FrameLayout
         android:id="@+id/pdfCanvasContainer"
         android:layout_width="0dp"
@@ -72,7 +70,6 @@
             android:contentDescription="PDF Page"
             android:scaleType="fitCenter" />
 
-        <!-- Horizontal Line Indicator Showing Which Line Pointer Is On -->
         <View
             android:id="@+id/lineHighlightGuide"
             android:layout_width="match_parent"
@@ -80,7 +77,6 @@
             android:background="#66E53935"
             android:visibility="gone" />
 
-        <!-- Virtual Hand / Cursor Pointer -->
         <ImageView
             android:id="@+id/ivVirtualPointer"
             android:layout_width="44dp"
@@ -90,7 +86,6 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Bottom Page Controls -->
     <LinearLayout
         android:id="@+id/viewerBottomBar"
         android:layout_width="0dp"
