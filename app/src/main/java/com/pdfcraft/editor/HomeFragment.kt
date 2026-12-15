@@ -18,6 +18,7 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private lateinit var adapter: PdfFileAdapter
+    private val currentList = mutableListOf<PdfFileItem>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,10 +46,9 @@ class HomeFragment : Fragment() {
                 startActivity(Intent.createChooser(shareIntent, "Share PDF"))
             },
             onRemoveClick = { _, pos ->
-                val current = adapterItems().toMutableList()
-                if (pos in current.indices) {
-                    current.removeAt(pos)
-                    adapter.updateList(current)
+                if (pos in currentList.indices) {
+                    currentList.removeAt(pos)
+                    adapter.updateList(currentList)
                 }
             }
         )
@@ -62,35 +62,42 @@ class HomeFragment : Fragment() {
         loadAllDevicePdfs()
     }
 
-    private fun adapterItems(): List<PdfFileItem> {
-        val list = mutableListOf<PdfFileItem>()
-        for (i in 0 until adapter.itemCount) {
-            list.add(PdfFileItem("PDF", ""))
-        }
-        return list
-    }
-
     private fun loadAllDevicePdfs() {
         val found = mutableListOf<PdfFileItem>()
-        val seenUris = mutableSetOf<String>()
+        val seenKeys = mutableSetOf<String>()
+
+        fun addUnique(name: String, uri: Uri, size: Long, timeMs: Long) {
+            val key = "${name.lowercase()}_$size"
+            if (seenKeys.add(key)) {
+                found.add(
+                    PdfFileItem(
+                        name = name,
+                        uriString = uri.toString(),
+                        mimeType = "application/pdf",
+                        sizeBytes = size,
+                        timestamp = if (timeMs > 0L) timeMs else System.currentTimeMillis()
+                    )
+                )
+            }
+        }
 
         try {
             val projection = arrayOf(
                 MediaStore.Files.FileColumns._ID,
                 MediaStore.Files.FileColumns.DISPLAY_NAME,
                 MediaStore.Files.FileColumns.SIZE,
-                MediaStore.Files.FileColumns.DATE_MODIFIED
+                MediaStore.Files.FileColumns.DATE_MODIFIED,
+                MediaStore.Files.FileColumns.MIME_TYPE
             )
             val selection = "${MediaStore.Files.FileColumns.MIME_TYPE} = ? OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
             val args = arrayOf("application/pdf", "%.pdf")
-            val sortOrder = "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
 
             requireContext().contentResolver.query(
                 MediaStore.Files.getContentUri("external"),
                 projection,
                 selection,
                 args,
-                sortOrder
+                "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndex(MediaStore.Files.FileColumns._ID)
                 val nameCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME)
@@ -102,42 +109,50 @@ class HomeFragment : Fragment() {
                     val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "Book.pdf" else "Book.pdf"
                     val size = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                     val modSec = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
-                    val uri = Uri.withAppendedPath(MediaStore.Files.getContentUri("external"), id.toString())
-                    val uriStr = uri.toString()
-                    if (seenUris.add(uriStr)) {
-                        found.add(
-                            PdfFileItem(
-                                name = name,
-                                uriString = uriStr,
-                                mimeType = "application/pdf",
-                                sizeBytes = size,
-                                timestamp = if (modSec > 0) modSec * 1000L else System.currentTimeMillis()
-                            )
-                        )
+                    if (id > 0L) {
+                        val contentUri = Uri.withAppendedPath(MediaStore.Files.getContentUri("external"), id.toString())
+                        addUnique(name, contentUri, size, modSec * 1000L)
                     }
                 }
             }
         } catch (_: Exception) {
         }
 
-        val appDocs = requireContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: requireContext().filesDir
-        appDocs.listFiles()?.filter { it.isFile && it.name.lowercase().endsWith(".pdf") }?.forEach { file ->
-            val uriStr = Uri.fromFile(file).toString()
-            if (seenUris.add(uriStr)) {
-                found.add(
-                    PdfFileItem(
-                        name = file.name,
-                        uriString = uriStr,
-                        mimeType = "application/pdf",
-                        sizeBytes = file.length(),
-                        timestamp = file.lastModified()
-                    )
-                )
+        val dirsToScan = listOfNotNull(
+            Environment.getExternalStorageDirectory(),
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+            requireContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS),
+            requireContext().filesDir
+        )
+
+        dirsToScan.forEach { dir ->
+            scanDirectoryForPdfs(dir) { file ->
+                addUnique(file.name, Uri.fromFile(file), file.length(), file.lastModified())
             }
         }
 
-        adapter.updateList(found)
-        binding.tvHomeEmpty.visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
+        currentList.clear()
+        currentList.addAll(found)
+        adapter.updateList(currentList)
+        binding.tvHomeEmpty.visibility = if (currentList.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun scanDirectoryForPdfs(dir: File, onFound: (File) -> Unit) {
+        try {
+            if (!dir.exists() || !dir.isDirectory) return
+            val children = dir.listFiles() ?: return
+            for (child in children) {
+                if (child.isDirectory) {
+                    if (!child.name.startsWith(".")) {
+                        scanDirectoryForPdfs(child, onFound)
+                    }
+                } else if (child.isFile && child.name.lowercase().endsWith(".pdf")) {
+                    onFound(child)
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onDestroyView() {
