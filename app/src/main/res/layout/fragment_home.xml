@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_white"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_white"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <!-- 1. EDIT SECTION -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Edit"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <Button
+                android:id="@+id/btnAddText"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_purple"
+                android:text="Add Text"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnEditText"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_indigo"
+                android:text="Edit Text"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnSignPdf"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_teal"
+                android:text="Sign"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnInsertImage"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_blue"
+                android:text="Insert Image"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnHighlight"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_orange"
+                android:text="Highlight"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 2. MANAGE SECTION -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Manage"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnImportFilesHome"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_blue"
+                android:text="Import Files"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnCreateFolder"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_indigo"
+                android:text="Create a Folder"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnRecycleBin"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_green"
+                android:text="Recycle Bin"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPrintPdf"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_teal"
+                android:text="Print PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 3. CONVERT SECTION -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Convert"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnImageToPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_orange"
+                android:text="Image to PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnScanToPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_purple"
+                android:text="Scan to PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnWordToPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_blue"
+                android:text="Word to PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPdfToWord"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_teal"
+                android:text="PDF to Word"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnTextToPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_indigo"
+                android:text="Text to PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPdfToImage"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_green"
+                android:text="PDF to Image"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnPdfToLongImage"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="@color/btn_orange"
+            android:text="PDF to Long Image"
+            android:textAllCaps="false"
+            android:textColor="@color/bg_white"
+            android:textSize="12sp" />
+
+        <!-- 4. OTHERS SECTION -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Others"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnMergePdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_indigo"
+                android:text="Merge PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnSplitPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_teal"
+                android:text="Split PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnManagePages"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_purple"
+                android:text="Manage Pages"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnCompressPdf"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_orange"
+                android:text="Compress PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/btnLockPdf"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_red"
+                android:text="Lock PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnUnlockPdf"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_blue"
+                android:text="Unlock PDF"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_white"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
