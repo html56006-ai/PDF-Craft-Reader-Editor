@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
@@ -18,8 +19,9 @@ class FavoritesFragment : Fragment() {
     private var _binding: FragmentFavoritesBinding? = null
     private val binding get() = _binding!!
     private lateinit var adapter: PdfFileAdapter
+    private var selectedFilter = "All"
 
-    private val pickFavoriteLauncher = registerForActivityResult(
+    private val pickOfficeFavoriteLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
@@ -30,10 +32,15 @@ class FavoritesFragment : Fragment() {
                 )
             } catch (_: Exception) {
             }
-            val fileName = queryFileName(uri)
+            val meta = queryFileMeta(uri)
             PdfStorageManager.addFavorite(
                 requireContext(),
-                PdfFileItem(name = fileName, uriString = uri.toString())
+                PdfFileItem(
+                    name = meta.first,
+                    uriString = uri.toString(),
+                    mimeType = requireContext().contentResolver.getType(uri) ?: "application/octet-stream",
+                    sizeBytes = meta.second
+                )
             )
             refreshList()
             Toast.makeText(requireContext(), "Added to Favorites", Toast.LENGTH_SHORT).show()
@@ -55,10 +62,20 @@ class FavoritesFragment : Fragment() {
             items = mutableListOf(),
             removeLabel = "Remove from Favorites",
             onItemClick = { item ->
-                (activity as? MainActivity)?.openPdfViewer(Uri.parse(item.uriString), item.name)
+                val uri = Uri.parse(item.uriString)
+                if (item.name.lowercase().endsWith(".pdf")) {
+                    (activity as? MainActivity)?.openPdfViewer(uri, item.name)
+                } else {
+                    openExternalDocument(uri, item.mimeType)
+                }
             },
             onShareClick = { item ->
-                sharePdf(Uri.parse(item.uriString))
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = item.mimeType.ifBlank { "*/*" }
+                    putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uriString))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share File"))
             },
             onRemoveClick = { item, _ ->
                 PdfStorageManager.removeFavorite(requireContext(), item.uriString)
@@ -68,38 +85,78 @@ class FavoritesFragment : Fragment() {
         binding.rvFavoriteFiles.layoutManager = LinearLayoutManager(requireContext())
         binding.rvFavoriteFiles.adapter = adapter
 
+        binding.btnFavFilterAll.setOnClickListener { anchor ->
+            val popup = PopupMenu(requireContext(), anchor)
+            popup.menu.add(0, 1, 0, "All")
+            popup.menu.add(0, 2, 1, "PDF")
+            popup.menu.add(0, 3, 2, "Word")
+            popup.menu.add(0, 4, 3, "Excel")
+            popup.setOnMenuItemClickListener { menuItem ->
+                selectedFilter = menuItem.title.toString()
+                binding.btnFavFilterAll.text = "$selectedFilter ▾"
+                refreshList()
+                true
+            }
+            popup.show()
+        }
+
         binding.fabAddFavorite.setOnClickListener {
-            pickFavoriteLauncher.launch(arrayOf("application/pdf"))
+            pickOfficeFavoriteLauncher.launch(
+                arrayOf(
+                    "application/pdf",
+                    "application/msword",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+            )
         }
 
         refreshList()
     }
 
-    private fun refreshList() {
-        val favorites = PdfStorageManager.getFavorites(requireContext())
-        adapter.updateList(favorites)
-        binding.tvFavoritesEmpty.visibility = if (favorites.isEmpty()) View.VISIBLE else View.GONE
+    private fun openExternalDocument(uri: Uri, mimeType: String) {
+        try {
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeType.ifBlank { "*/*" })
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(viewIntent, "Open File"))
+        } catch (_: Exception) {
+            Toast.makeText(requireContext(), "No viewer app found for this file", Toast.LENGTH_SHORT).show()
+        }
     }
 
-    private fun queryFileName(uri: Uri): String {
-        var name = "Favorite_Document.pdf"
-        val cursor = requireContext().contentResolver.query(uri, null, null, null, null)
-        cursor?.use {
-            if (it.moveToFirst()) {
-                val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) name = it.getString(idx)
+    private fun refreshList() {
+        val allFavs = PdfStorageManager.getFavorites(requireContext())
+        val filtered = when (selectedFilter) {
+            "PDF" -> allFavs.filter { it.name.lowercase().endsWith(".pdf") }
+            "Word" -> allFavs.filter {
+                val n = it.name.lowercase()
+                n.endsWith(".doc") || n.endsWith(".docx")
+            }
+            "Excel" -> allFavs.filter {
+                val n = it.name.lowercase()
+                n.endsWith(".xls") || n.endsWith(".xlsx")
+            }
+            else -> allFavs
+        }
+        adapter.updateList(filtered)
+        binding.tvFavoritesEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun queryFileMeta(uri: Uri): Pair<String, Long> {
+        var name = "Document"
+        var size = 0L
+        requireContext().contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (nameIdx >= 0) name = cursor.getString(nameIdx) ?: "Document"
+                if (sizeIdx >= 0) size = cursor.getLong(sizeIdx)
             }
         }
-        return name
-    }
-
-    private fun sharePdf(uri: Uri) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+        return name to size
     }
 
     override fun onDestroyView() {
