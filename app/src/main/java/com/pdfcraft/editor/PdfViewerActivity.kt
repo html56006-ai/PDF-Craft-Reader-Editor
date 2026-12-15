@@ -3,9 +3,14 @@ package com.pdfcraft.editor
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.view.GestureDetector
 import android.view.LayoutInflater
@@ -13,12 +18,19 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.pdfcraft.editor.databinding.ActivityPdfViewerBinding
 import com.pdfcraft.editor.databinding.ItemPdfPageBinding
+import java.io.File
+import java.io.FileOutputStream
 
 class PdfViewerActivity : AppCompatActivity() {
 
@@ -28,6 +40,7 @@ class PdfViewerActivity : AppCompatActivity() {
     private val pageBitmaps = mutableListOf<Bitmap>()
 
     private var isPointerEnabled = false
+    private var areBarsHidden = false
     private var isAutoRotateEnabled = true
     private var currentRotation = 0f
     private var scaleFactor = 1.0f
@@ -49,7 +62,7 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.tvViewerFileName.text = currentFileName
         binding.btnBackViewer.setOnClickListener { finish() }
 
-        setupGesturesAndTouch()
+        setupTouchInteractions()
         setupRotationControls()
         setupBottomActions()
 
@@ -61,7 +74,7 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupGesturesAndTouch() {
+    private fun setupTouchInteractions() {
         scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 scaleFactor = (scaleFactor * detector.scaleFactor).coerceIn(1.0f, 3.5f)
@@ -71,11 +84,37 @@ class PdfViewerActivity : AppCompatActivity() {
         })
 
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                if (!isPointerEnabled) {
+                    toggleBarsAndStatusBar()
+                    return true
+                }
+                return false
+            }
+
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 scaleFactor = if (scaleFactor > 1.1f) 1.0f else 2.0f
                 applyZoomAndRotation()
                 return true
             }
+        })
+
+        binding.rvPdfPages.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                if (isPointerEnabled && e.pointerCount == 1) {
+                    moveHandPointer(e.x, e.y)
+                    return true
+                }
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+                if (isPointerEnabled && e.pointerCount == 1) {
+                    moveHandPointer(e.x, e.y)
+                }
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {}
         })
 
         binding.pdfCanvasContainer.setOnTouchListener { _, event ->
@@ -102,6 +141,23 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleBarsAndStatusBar() {
+        areBarsHidden = !areBarsHidden
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (areBarsHidden) {
+            binding.viewerTopBar.visibility = View.GONE
+            binding.viewerBottomBar.visibility = View.GONE
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            WindowCompat.setDecorFitsSystemWindows(window, true)
+            controller.show(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            binding.viewerTopBar.visibility = View.VISIBLE
+            binding.viewerBottomBar.visibility = View.VISIBLE
+        }
+    }
+
     private fun applyZoomAndRotation() {
         binding.rvPdfPages.pivotX = binding.rvPdfPages.width / 2f
         binding.rvPdfPages.pivotY = binding.rvPdfPages.height / 2f
@@ -112,6 +168,9 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun moveHandPointer(x: Float, y: Float) {
+        if (binding.ivVirtualPointer.visibility != View.VISIBLE) {
+            binding.ivVirtualPointer.visibility = View.VISIBLE
+        }
         val maxX = (binding.pdfCanvasContainer.width - binding.ivVirtualPointer.width).coerceAtLeast(0).toFloat()
         val maxY = (binding.pdfCanvasContainer.height - binding.ivVirtualPointer.height).coerceAtLeast(0).toFloat()
         binding.ivVirtualPointer.translationX = x.coerceIn(0f, maxX)
@@ -145,15 +204,35 @@ class PdfViewerActivity : AppCompatActivity() {
             scaleFactor = 1.0f
             currentRotation = 0f
             applyZoomAndRotation()
-            Toast.makeText(this, "Reset to Fit View", Toast.LENGTH_SHORT).show()
+            binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
+            Toast.makeText(this, "Continuous Scroll View", Toast.LENGTH_SHORT).show()
         }
 
         binding.actionEditMode.setOnClickListener {
-            Toast.makeText(this, "Use Edit tools from Home", Toast.LENGTH_SHORT).show()
+            val options = arrayOf("Add Text to Page 1", "Highlight Page 1", "Add Signature to Page 1")
+            AlertDialog.Builder(this)
+                .setTitle("Edit PDF")
+                .setItems(options) { _, which ->
+                    val mode = when (which) {
+                        0 -> "Add Text"
+                        1 -> "Highlight"
+                        else -> "Sign"
+                    }
+                    promptAndSaveEdit(mode)
+                }
+                .show()
         }
 
         binding.actionManageMode.setOnClickListener {
-            Toast.makeText(this, "Pages: ${pageBitmaps.size}", Toast.LENGTH_SHORT).show()
+            val info = "File: $currentFileName\nTotal Pages: ${pageBitmaps.size}\nZoom: ${(scaleFactor * 100).toInt()}%"
+            AlertDialog.Builder(this)
+                .setTitle("Document Details")
+                .setMessage(info)
+                .setPositiveButton("Save Page 1 as PNG") { _, _ ->
+                    saveFirstPageImage()
+                }
+                .setNegativeButton("Close", null)
+                .show()
         }
 
         binding.actionShareMode.setOnClickListener {
@@ -171,18 +250,79 @@ class PdfViewerActivity : AppCompatActivity() {
             isPointerEnabled = !isPointerEnabled
             if (isPointerEnabled) {
                 binding.ivVirtualPointer.visibility = View.VISIBLE
+                val centerX = (binding.pdfCanvasContainer.width / 2f) - (binding.ivVirtualPointer.width / 2f)
+                val centerY = (binding.pdfCanvasContainer.height / 2f) - (binding.ivVirtualPointer.height / 2f)
+                moveHandPointer(centerX.coerceAtLeast(0f), centerY.coerceAtLeast(0f))
                 binding.tvPointerActionLabel.text = "Pointer ON"
                 binding.tvPointerActionLabel.setTextColor(0xFF69F0AE.toInt())
-                Toast.makeText(this, "Hand Pointer ON — Touch to point", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Pointer ON — Touch screen to move hand", Toast.LENGTH_SHORT).show()
             } else {
                 binding.ivVirtualPointer.visibility = View.GONE
                 binding.tvPointerActionLabel.text = "Pointer OFF"
                 binding.tvPointerActionLabel.setTextColor(0xFFFF8A80.toInt())
+                Toast.makeText(this, "Pointer OFF", Toast.LENGTH_SHORT).show()
             }
         }
+    }
 
-        binding.actionToolsMode.setOnClickListener {
-            finish()
+    private fun promptAndSaveEdit(mode: String) {
+        val input = EditText(this)
+        input.hint = if (mode == "Sign") "Enter signature" else "Enter text"
+        AlertDialog.Builder(this)
+            .setTitle(mode)
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isNotEmpty() && pageBitmaps.isNotEmpty()) {
+                    try {
+                        val doc = PdfDocument()
+                        pageBitmaps.forEachIndexed { idx, srcBmp ->
+                            val bmp = srcBmp.copy(Bitmap.Config.ARGB_8888, true)
+                            if (idx == 0) {
+                                val canvas = Canvas(bmp)
+                                if (mode == "Highlight") {
+                                    val hl = Paint().apply { color = Color.parseColor("#66FFEB3B") }
+                                    canvas.drawRect(30f, 60f, (bmp.width - 30).toFloat(), 110f, hl)
+                                }
+                                val paint = Paint().apply {
+                                    color = if (mode == "Sign") Color.parseColor("#1E88E5") else Color.parseColor("#E53935")
+                                    textSize = 24f
+                                    isFakeBoldText = true
+                                }
+                                canvas.drawText(text, 40f, 96f, paint)
+                            }
+                            val pInfo = PdfDocument.PageInfo.Builder(bmp.width, bmp.height, idx + 1).create()
+                            val p = doc.startPage(pInfo)
+                            p.canvas.drawBitmap(bmp, 0f, 0f, null)
+                            doc.finishPage(p)
+                        }
+                        val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+                        if (!outDir.exists()) outDir.mkdirs()
+                        val outFile = File(outDir, "PDFCraft_Edited_${System.currentTimeMillis()}.pdf")
+                        FileOutputStream(outFile).use { doc.writeTo(it) }
+                        doc.close()
+                        Toast.makeText(this, "Saved: ${outFile.name}", Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun saveFirstPageImage() {
+        if (pageBitmaps.isEmpty()) return
+        try {
+            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+            if (!outDir.exists()) outDir.mkdirs()
+            val file = File(outDir, "Page1_${System.currentTimeMillis()}.png")
+            FileOutputStream(file).use { out ->
+                pageBitmaps[0].compress(Bitmap.CompressFormat.PNG, 90, out)
+            }
+            Toast.makeText(this, "Saved ${file.name}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -214,6 +354,11 @@ class PdfViewerActivity : AppCompatActivity() {
                     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
                         val b = ItemPdfPageBinding.bind(holder.itemView)
                         b.ivSinglePage.setImageBitmap(pageBitmaps[position])
+                        b.root.setOnClickListener {
+                            if (!isPointerEnabled) {
+                                toggleBarsAndStatusBar()
+                            }
+                        }
                     }
 
                     override fun getItemCount(): Int = pageBitmaps.size
