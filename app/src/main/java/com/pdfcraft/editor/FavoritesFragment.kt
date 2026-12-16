@@ -11,7 +11,6 @@ import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.pdfcraft.editor.databinding.FragmentFavoritesBinding
 
 class FavoritesFragment : Fragment() {
@@ -20,6 +19,7 @@ class FavoritesFragment : Fragment() {
     private val binding get() = _binding!!
     private lateinit var adapter: PdfFileAdapter
     private var selectedFilter = "All"
+    private var sortConfig = SortLayoutConfig()
 
     private val pickMultipleOfficeFavoritesLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -87,7 +87,7 @@ class FavoritesFragment : Fragment() {
                 refreshList()
             }
         )
-        binding.rvFavoriteFiles.layoutManager = LinearLayoutManager(requireContext())
+
         binding.rvFavoriteFiles.adapter = adapter
 
         binding.btnFavFilterAll.setOnClickListener { anchor ->
@@ -103,6 +103,25 @@ class FavoritesFragment : Fragment() {
                 true
             }
             popup.show()
+        }
+
+        binding.btnFavSortLayout.setOnClickListener {
+            SortLayoutHelper.showDialog(requireContext(), sortConfig) { updated ->
+                sortConfig = updated
+                refreshList()
+            }
+        }
+
+        binding.btnFavSelectMode.setOnClickListener {
+            pickMultipleOfficeFavoritesLauncher.launch(
+                arrayOf(
+                    "application/pdf",
+                    "application/msword",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+            )
         }
 
         binding.fabAddFavorite.setOnClickListener {
@@ -146,7 +165,13 @@ class FavoritesFragment : Fragment() {
             }
             else -> allFavs
         }
-        adapter.updateList(filtered)
+        SortLayoutHelper.applyToRecycler(
+            requireContext(),
+            binding.rvFavoriteFiles,
+            filtered,
+            adapter,
+            sortConfig
+        )
         binding.tvFavoritesEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
