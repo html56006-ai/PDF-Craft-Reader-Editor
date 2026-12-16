@@ -8,10 +8,9 @@ import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.pdfcraft.editor.databinding.FragmentHomeBinding
-import java.io.File
 import java.util.concurrent.Executors
 
 class HomeFragment : Fragment() {
@@ -21,6 +20,7 @@ class HomeFragment : Fragment() {
     private lateinit var adapter: PdfFileAdapter
     private val currentList = mutableListOf<PdfFileItem>()
     private val scanExecutor = Executors.newSingleThreadExecutor()
+    private var sortConfig = SortLayoutConfig()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,13 +50,44 @@ class HomeFragment : Fragment() {
             onRemoveClick = { _, pos ->
                 if (pos in currentList.indices) {
                     currentList.removeAt(pos)
-                    adapter.updateList(currentList)
+                    SortLayoutHelper.applyToRecycler(
+                        requireContext(),
+                        binding.rvAllDevicePdfs,
+                        currentList,
+                        adapter,
+                        sortConfig
+                    )
                 }
             }
         )
-        binding.rvAllDevicePdfs.layoutManager = LinearLayoutManager(requireContext())
+
         binding.rvAllDevicePdfs.setHasFixedSize(true)
         binding.rvAllDevicePdfs.adapter = adapter
+        SortLayoutHelper.applyToRecycler(
+            requireContext(),
+            binding.rvAllDevicePdfs,
+            currentList,
+            adapter,
+            sortConfig
+        )
+
+        binding.btnHomeSortLayout.setOnClickListener {
+            SortLayoutHelper.showDialog(requireContext(), sortConfig) { updated ->
+                sortConfig = updated
+                SortLayoutHelper.applyToRecycler(
+                    requireContext(),
+                    binding.rvAllDevicePdfs,
+                    currentList,
+                    adapter,
+                    sortConfig
+                )
+            }
+        }
+
+        binding.btnHomeSelectMode.setOnClickListener {
+            Toast.makeText(requireContext(), "Tap any PDF to open or ⋮ for options", Toast.LENGTH_SHORT).show()
+        }
+
         loadAllDevicePdfsAsync()
     }
 
@@ -138,7 +169,13 @@ class HomeFragment : Fragment() {
                 if (_binding != null) {
                     currentList.clear()
                     currentList.addAll(found)
-                    adapter.updateList(currentList)
+                    SortLayoutHelper.applyToRecycler(
+                        requireContext(),
+                        binding.rvAllDevicePdfs,
+                        currentList,
+                        adapter,
+                        sortConfig
+                    )
                     binding.tvHomeEmpty.visibility = if (currentList.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
