@@ -11,6 +11,8 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.view.GestureDetector
 import android.view.LayoutInflater
@@ -32,27 +34,26 @@ import com.pdfcraft.editor.databinding.ItemPdfPageBinding
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
-import kotlin.math.abs
 
 class PdfViewerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPdfViewerBinding
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
-    private val pageBitmaps = mutableListOf<Bitmap>()
-    private val loadExecutor = Executors.newSingleThreadExecutor()
+    private var totalPageCount = 0
+
+    private val renderExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pageCache = mutableMapOf<Int, Bitmap>()
 
     private var isPointerEnabled = false
+    private var pointerColorMode = 0 // 0 = Shiny Red, 1 = Dark Red, 2 = Pure White
     private var areBarsHidden = false
     private var isAutoRotateEnabled = true
     private var currentRotation = 0f
     private var scaleFactor = 1.0f
     private var currentUri: Uri? = null
     private var currentFileName: String = "Document.pdf"
-
-    private var downX = 0f
-    private var downY = 0f
-    private var movedDuringTouch = false
 
     private lateinit var scaleDetector: ScaleGestureDetector
     private lateinit var gestureDetector: GestureDetector
@@ -69,15 +70,33 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.tvViewerFileName.text = currentFileName
         binding.btnBackViewer.setOnClickListener { finish() }
 
+        applyPointerColor()
         setupTouchInteractions()
         setupRotationControls()
         setupBottomActions()
 
         if (currentUri != null) {
-            loadPdfPagesAsync(currentUri!!)
+            openPdfRendererAsync(currentUri!!)
         } else {
             Toast.makeText(this, "Invalid PDF file", Toast.LENGTH_SHORT).show()
             finish()
+        }
+    }
+
+    private fun applyPointerColor() {
+        when (pointerColorMode) {
+            0 -> {
+                binding.ivVirtualPointer.setColorFilter(Color.parseColor("#FF1744"))
+                binding.btnPointerColor.text = "Red"
+            }
+            1 -> {
+                binding.ivVirtualPointer.setColorFilter(Color.parseColor("#7F0000"))
+                binding.btnPointerColor.text = "Dark Red"
+            }
+            else -> {
+                binding.ivVirtualPointer.setColorFilter(Color.parseColor("#FFFFFF"))
+                binding.btnPointerColor.text = "White"
+            }
         }
     }
 
@@ -92,8 +111,18 @@ class PdfViewerActivity : AppCompatActivity() {
 
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
+                if (isPointerEnabled) {
+                    moveHandPointer(e.x, e.y)
+                }
                 toggleBarsAndStatusBar()
                 return true
+            }
+
+            override fun onLongPress(e: MotionEvent) {
+                if (isPointerEnabled) {
+                    moveHandPointer(e.x, e.y)
+                    Toast.makeText(this@PdfViewerActivity, "Pointer placed", Toast.LENGTH_SHORT).show()
+                }
             }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
@@ -103,26 +132,23 @@ class PdfViewerActivity : AppCompatActivity() {
             }
         })
 
+        // Do NOT block RecyclerView scrolling when pointer is ON; only pinch zoom & taps are handled
         binding.rvPdfPages.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
             override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
                 if (e.pointerCount >= 2) {
                     scaleDetector.onTouchEvent(e)
                     return true
                 }
-                if (isPointerEnabled) {
-                    handlePointerTouch(e)
-                    return true
+                if (isPointerEnabled && e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    moveHandPointer(e.x, e.y)
                 }
+                gestureDetector.onTouchEvent(e)
                 return false
             }
 
             override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
                 if (e.pointerCount >= 2) {
                     scaleDetector.onTouchEvent(e)
-                    return
-                }
-                if (isPointerEnabled) {
-                    handlePointerTouch(e)
                 }
             }
 
@@ -134,38 +160,11 @@ class PdfViewerActivity : AppCompatActivity() {
                 scaleDetector.onTouchEvent(event)
                 return@setOnTouchListener true
             }
-            if (isPointerEnabled) {
-                handlePointerTouch(event)
-                return@setOnTouchListener true
+            if (isPointerEnabled && (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP)) {
+                moveHandPointer(event.x, event.y)
             }
             gestureDetector.onTouchEvent(event)
-            if (scaleFactor > 1.02f) {
-                scaleDetector.onTouchEvent(event)
-            }
             false
-        }
-    }
-
-    private fun handlePointerTouch(event: MotionEvent) {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                downX = event.x
-                downY = event.y
-                movedDuringTouch = false
-                moveHandPointer(event.x, event.y)
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (abs(event.x - downX) > 12f || abs(event.y - downY) > 12f) {
-                    movedDuringTouch = true
-                }
-                moveHandPointer(event.x, event.y)
-            }
-            MotionEvent.ACTION_UP -> {
-                moveHandPointer(event.x, event.y)
-                if (!movedDuringTouch) {
-                    toggleBarsAndStatusBar()
-                }
-            }
         }
     }
 
@@ -206,6 +205,11 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun setupRotationControls() {
+        binding.btnPointerColor.setOnClickListener {
+            pointerColorMode = (pointerColorMode + 1) % 3
+            applyPointerColor()
+        }
+
         binding.btnRotatePage.setOnClickListener {
             currentRotation = (currentRotation + 90f) % 360f
             applyZoomAndRotation()
@@ -251,7 +255,7 @@ class PdfViewerActivity : AppCompatActivity() {
         }
 
         binding.actionManageMode.setOnClickListener {
-            val info = "File: $currentFileName\nTotal Pages: ${pageBitmaps.size}\nZoom: ${(scaleFactor * 100).toInt()}%"
+            val info = "File: $currentFileName\nTotal Pages: $totalPageCount\nZoom: ${(scaleFactor * 100).toInt()}%"
             AlertDialog.Builder(this)
                 .setTitle("Document Details")
                 .setMessage(info)
@@ -282,12 +286,11 @@ class PdfViewerActivity : AppCompatActivity() {
                 moveHandPointer(centerX.coerceAtLeast(0f), centerY.coerceAtLeast(0f))
                 binding.tvPointerActionLabel.text = "Pointer ON"
                 binding.tvPointerActionLabel.setTextColor(0xFF69F0AE.toInt())
-                Toast.makeText(this, "Pointer ON — Drag to move, tap to hide/show bars", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Pointer ON — Scroll & Zoom freely", Toast.LENGTH_SHORT).show()
             } else {
                 binding.ivVirtualPointer.visibility = View.GONE
                 binding.tvPointerActionLabel.text = "Pointer OFF"
                 binding.tvPointerActionLabel.setTextColor(0xFFFF8A80.toInt())
-                Toast.makeText(this, "Pointer OFF", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -300,37 +303,48 @@ class PdfViewerActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
                 val text = input.text.toString().trim()
-                if (text.isNotEmpty() && pageBitmaps.isNotEmpty()) {
-                    try {
-                        val doc = PdfDocument()
-                        pageBitmaps.forEachIndexed { idx, srcBmp ->
-                            val bmp = srcBmp.copy(Bitmap.Config.ARGB_8888, true)
-                            if (idx == 0) {
-                                val canvas = Canvas(bmp)
-                                if (mode == "Highlight") {
-                                    val hl = Paint().apply { color = Color.parseColor("#66FFEB3B") }
-                                    canvas.drawRect(30f, 60f, (bmp.width - 30).toFloat(), 110f, hl)
+                if (text.isNotEmpty() && totalPageCount > 0) {
+                    renderExecutor.execute {
+                        try {
+                            val renderer = pdfRenderer ?: return@execute
+                            val doc = PdfDocument()
+                            for (idx in 0 until renderer.pageCount) {
+                                val page = renderer.openPage(idx)
+                                val bmp = Bitmap.createBitmap(page.width * 2, page.height * 2, Bitmap.Config.ARGB_8888)
+                                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                page.close()
+                                if (idx == 0) {
+                                    val canvas = Canvas(bmp)
+                                    if (mode == "Highlight") {
+                                        val hl = Paint().apply { color = Color.parseColor("#66FFEB3B") }
+                                        canvas.drawRect(30f, 60f, (bmp.width - 30).toFloat(), 110f, hl)
+                                    }
+                                    val paint = Paint().apply {
+                                        color = if (mode == "Sign") Color.parseColor("#1E88E5") else Color.parseColor("#E53935")
+                                        textSize = 24f
+                                        isFakeBoldText = true
+                                    }
+                                    canvas.drawText(text, 40f, 96f, paint)
                                 }
-                                val paint = Paint().apply {
-                                    color = if (mode == "Sign") Color.parseColor("#1E88E5") else Color.parseColor("#E53935")
-                                    textSize = 24f
-                                    isFakeBoldText = true
-                                }
-                                canvas.drawText(text, 40f, 96f, paint)
+                                val pInfo = PdfDocument.PageInfo.Builder(bmp.width, bmp.height, idx + 1).create()
+                                val p = doc.startPage(pInfo)
+                                p.canvas.drawBitmap(bmp, 0f, 0f, null)
+                                doc.finishPage(p)
+                                bmp.recycle()
                             }
-                            val pInfo = PdfDocument.PageInfo.Builder(bmp.width, bmp.height, idx + 1).create()
-                            val p = doc.startPage(pInfo)
-                            p.canvas.drawBitmap(bmp, 0f, 0f, null)
-                            doc.finishPage(p)
+                            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+                            if (!outDir.exists()) outDir.mkdirs()
+                            val outFile = File(outDir, "PDFCraft_Edited_${System.currentTimeMillis()}.pdf")
+                            FileOutputStream(outFile).use { doc.writeTo(it) }
+                            doc.close()
+                            mainHandler.post {
+                                Toast.makeText(this, "Saved: ${outFile.name}", Toast.LENGTH_LONG).show()
+                            }
+                        } catch (e: Exception) {
+                            mainHandler.post {
+                                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                            }
                         }
-                        val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
-                        if (!outDir.exists()) outDir.mkdirs()
-                        val outFile = File(outDir, "PDFCraft_Edited_${System.currentTimeMillis()}.pdf")
-                        FileOutputStream(outFile).use { doc.writeTo(it) }
-                        doc.close()
-                        Toast.makeText(this, "Saved: ${outFile.name}", Toast.LENGTH_LONG).show()
-                    } catch (e: Exception) {
-                        Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -339,55 +353,53 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun saveFirstPageImage() {
-        if (pageBitmaps.isEmpty()) return
-        try {
-            val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
-            if (!outDir.exists()) outDir.mkdirs()
-            val file = File(outDir, "Page1_${System.currentTimeMillis()}.png")
-            FileOutputStream(file).use { out ->
-                pageBitmaps[0].compress(Bitmap.CompressFormat.PNG, 90, out)
+        renderExecutor.execute {
+            try {
+                val renderer = pdfRenderer ?: return@execute
+                if (renderer.pageCount > 0) {
+                    val page = renderer.openPage(0)
+                    val bmp = Bitmap.createBitmap(page.width * 2, page.height * 2, Bitmap.Config.ARGB_8888)
+                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    page.close()
+                    val outDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+                    if (!outDir.exists()) outDir.mkdirs()
+                    val file = File(outDir, "Page1_${System.currentTimeMillis()}.png")
+                    FileOutputStream(file).use { out ->
+                        bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
+                    }
+                    bmp.recycle()
+                    mainHandler.post {
+                        Toast.makeText(this, "Saved ${file.name}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
             }
-            Toast.makeText(this, "Saved ${file.name}", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun loadPdfPagesAsync(uri: Uri) {
-        loadExecutor.execute {
-            val renderedList = mutableListOf<Bitmap>()
+    private fun openPdfRendererAsync(uri: Uri) {
+        renderExecutor.execute {
             try {
                 val pfd = contentResolver.openFileDescriptor(uri, "r")
                 fileDescriptor = pfd
                 if (pfd != null) {
                     val renderer = PdfRenderer(pfd)
                     pdfRenderer = renderer
-                    for (i in 0 until renderer.pageCount) {
-                        val page = renderer.openPage(i)
-                        val scale = if (renderer.pageCount > 25) 1 else 2
-                        val bitmap = Bitmap.createBitmap(
-                            (page.width * scale).coerceAtLeast(100),
-                            (page.height * scale).coerceAtLeast(100),
-                            Bitmap.Config.ARGB_8888
-                        )
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        renderedList.add(bitmap)
-                        page.close()
-                    }
+                    totalPageCount = renderer.pageCount
                 }
             } catch (e: Exception) {
-                runOnUiThread {
+                mainHandler.post {
                     Toast.makeText(this, "Cannot open PDF: ${e.message}", Toast.LENGTH_SHORT).show()
                     finish()
                 }
                 return@execute
             }
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                pageBitmaps.clear()
-                pageBitmaps.addAll(renderedList)
-
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
                 binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
                 binding.rvPdfPages.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -397,26 +409,63 @@ class PdfViewerActivity : AppCompatActivity() {
 
                     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
                         val b = ItemPdfPageBinding.bind(holder.itemView)
-                        b.ivSinglePage.setImageBitmap(pageBitmaps[position])
-                        b.root.setOnClickListener {
-                            if (!isPointerEnabled) {
-                                toggleBarsAndStatusBar()
+                        b.ivSinglePage.setImageBitmap(null)
+                        b.ivSinglePage.tag = position
+
+                        val cached = pageCache[position]
+                        if (cached != null && !cached.isRecycled) {
+                            b.ivSinglePage.setImageBitmap(cached)
+                        } else {
+                            renderExecutor.execute {
+                                val bmp = renderSinglePage(position)
+                                if (bmp != null) {
+                                    if (pageCache.size > 12) {
+                                        val firstKey = pageCache.keys.firstOrNull()
+                                        if (firstKey != null) {
+                                            pageCache.remove(firstKey)?.recycle()
+                                        }
+                                    }
+                                    pageCache[position] = bmp
+                                    mainHandler.post {
+                                        if (b.ivSinglePage.tag == position && !isFinishing && !isDestroyed) {
+                                            b.ivSinglePage.setImageBitmap(bmp)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
 
-                    override fun getItemCount(): Int = pageBitmaps.size
+                    override fun getItemCount(): Int = totalPageCount
                 }
             }
         }
     }
 
+    private fun renderSinglePage(index: Int): Bitmap? {
+        return try {
+            val renderer = pdfRenderer ?: return null
+            if (index !in 0 until renderer.pageCount) return null
+            renderer.openPage(index).use { page ->
+                val bmp = Bitmap.createBitmap(
+                    (page.width * 1.5f).toInt().coerceAtLeast(100),
+                    (page.height * 1.5f).toInt().coerceAtLeast(100),
+                    Bitmap.Config.ARGB_8888
+                )
+                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bmp
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        loadExecutor.shutdownNow()
+        renderExecutor.shutdownNow()
         try {
-            pageBitmaps.forEach { it.recycle() }
-            pageBitmaps.clear()
+            pageCache.values.forEach { if (!it.isRecycled) it.recycle() }
+            pageCache.clear()
             pdfRenderer?.close()
             fileDescriptor?.close()
         } catch (_: Exception) {
