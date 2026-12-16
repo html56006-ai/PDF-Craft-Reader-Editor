@@ -21,29 +21,34 @@ class FavoritesFragment : Fragment() {
     private lateinit var adapter: PdfFileAdapter
     private var selectedFilter = "All"
 
-    private val pickOfficeFavoriteLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                requireContext().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+    private val pickMultipleOfficeFavoritesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            var addedCount = 0
+            val ctx = requireContext()
+            uris.forEach { uri ->
+                try {
+                    ctx.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Exception) {
+                }
+                val meta = queryFileMeta(uri)
+                PdfStorageManager.addFavorite(
+                    ctx,
+                    PdfFileItem(
+                        name = meta.first,
+                        uriString = uri.toString(),
+                        mimeType = ctx.contentResolver.getType(uri) ?: "application/octet-stream",
+                        sizeBytes = meta.second
+                    )
                 )
-            } catch (_: Exception) {
+                addedCount++
             }
-            val meta = queryFileMeta(uri)
-            PdfStorageManager.addFavorite(
-                requireContext(),
-                PdfFileItem(
-                    name = meta.first,
-                    uriString = uri.toString(),
-                    mimeType = requireContext().contentResolver.getType(uri) ?: "application/octet-stream",
-                    sizeBytes = meta.second
-                )
-            )
             refreshList()
-            Toast.makeText(requireContext(), "Added to Favorites", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "$addedCount file(s) added to Favorites", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -101,7 +106,7 @@ class FavoritesFragment : Fragment() {
         }
 
         binding.fabAddFavorite.setOnClickListener {
-            pickOfficeFavoriteLauncher.launch(
+            pickMultipleOfficeFavoritesLauncher.launch(
                 arrayOf(
                     "application/pdf",
                     "application/msword",
