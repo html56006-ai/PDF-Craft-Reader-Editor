@@ -33,12 +33,29 @@
             android:id="@+id/tvFavoritesHeading"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:text="Selected Favorites"
             android:textColor="#111827"
             android:textSize="17sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnFavSortLayout"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Sort and Layout"
+            android:src="@drawable/ic_sort_list" />
+
+        <ImageButton
+            android:id="@+id/btnFavSelectMode"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Select"
+            android:src="@drawable/ic_select_check" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
