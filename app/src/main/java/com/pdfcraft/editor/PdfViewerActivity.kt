@@ -73,6 +73,8 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.tvViewerFileName.text = currentFileName
         binding.btnBackViewer.setOnClickListener { finish() }
 
+        binding.ivVirtualPointer.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+
         applyPointerColor()
         setupTouchInteractions()
         setupRotationControls()
@@ -100,6 +102,53 @@ class PdfViewerActivity : AppCompatActivity() {
                 binding.ivVirtualPointer.setColorFilter(Color.parseColor("#FFFFFF"))
                 binding.btnPointerColor.text = "White"
             }
+        }
+    }
+
+    private fun resetPointerDragState() {
+        isDraggingPointer = false
+        pointerTouchOffsetX = 0f
+        pointerTouchOffsetY = 0f
+    }
+
+    private fun processPointerEvent(event: MotionEvent): Boolean {
+        if (!isPointerEnabled || binding.ivVirtualPointer.visibility != View.VISIBLE) {
+            resetPointerDragState()
+            return false
+        }
+
+        if (event.pointerCount >= 2) {
+            resetPointerDragState()
+            scaleDetector.onTouchEvent(event)
+            return true
+        }
+
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (isTouchOnHandPointer(event.x, event.y)) {
+                    isDraggingPointer = true
+                    pointerTouchOffsetX = event.x - binding.ivVirtualPointer.translationX
+                    pointerTouchOffsetY = event.y - binding.ivVirtualPointer.translationY
+                    true
+                } else {
+                    isDraggingPointer = false
+                    false
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isDraggingPointer) {
+                    moveHandPointer(event.x - pointerTouchOffsetX, event.y - pointerTouchOffsetY)
+                    true
+                } else {
+                    false
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP -> {
+                val wasDragging = isDraggingPointer
+                resetPointerDragState()
+                wasDragging
+            }
+            else -> false
         }
     }
 
@@ -131,35 +180,13 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.rvPdfPages.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
             override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
                 if (e.pointerCount >= 2) {
-                    isDraggingPointer = false
+                    resetPointerDragState()
                     scaleDetector.onTouchEvent(e)
                     return true
                 }
 
-                if (isPointerEnabled) {
-                    when (e.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> {
-                            if (isTouchOnHandPointer(e.x, e.y)) {
-                                isDraggingPointer = true
-                                pointerTouchOffsetX = e.x - binding.ivVirtualPointer.translationX
-                                pointerTouchOffsetY = e.y - binding.ivVirtualPointer.translationY
-                                return true
-                            }
-                            isDraggingPointer = false
-                        }
-                        MotionEvent.ACTION_MOVE -> {
-                            if (isDraggingPointer) {
-                                moveHandPointer(e.x - pointerTouchOffsetX, e.y - pointerTouchOffsetY)
-                                return true
-                            }
-                        }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                            if (isDraggingPointer) {
-                                isDraggingPointer = false
-                                return true
-                            }
-                        }
-                    }
+                if (processPointerEvent(e)) {
+                    return true
                 }
 
                 gestureDetector.onTouchEvent(e)
@@ -168,19 +195,11 @@ class PdfViewerActivity : AppCompatActivity() {
 
             override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
                 if (e.pointerCount >= 2) {
+                    resetPointerDragState()
                     scaleDetector.onTouchEvent(e)
                     return
                 }
-                if (isPointerEnabled && isDraggingPointer) {
-                    when (e.actionMasked) {
-                        MotionEvent.ACTION_MOVE -> {
-                            moveHandPointer(e.x - pointerTouchOffsetX, e.y - pointerTouchOffsetY)
-                        }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                            isDraggingPointer = false
-                        }
-                    }
-                }
+                processPointerEvent(e)
             }
 
             override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {}
@@ -188,34 +207,15 @@ class PdfViewerActivity : AppCompatActivity() {
 
         binding.pdfCanvasContainer.setOnTouchListener { _, event ->
             if (event.pointerCount >= 2) {
-                isDraggingPointer = false
+                resetPointerDragState()
                 scaleDetector.onTouchEvent(event)
                 return@setOnTouchListener true
             }
-            if (isPointerEnabled) {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        if (isTouchOnHandPointer(event.x, event.y)) {
-                            isDraggingPointer = true
-                            pointerTouchOffsetX = event.x - binding.ivVirtualPointer.translationX
-                            pointerTouchOffsetY = event.y - binding.ivVirtualPointer.translationY
-                            return@setOnTouchListener true
-                        }
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        if (isDraggingPointer) {
-                            moveHandPointer(event.x - pointerTouchOffsetX, event.y - pointerTouchOffsetY)
-                            return@setOnTouchListener true
-                        }
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        if (isDraggingPointer) {
-                            isDraggingPointer = false
-                            return@setOnTouchListener true
-                        }
-                    }
-                }
+
+            if (processPointerEvent(event)) {
+                return@setOnTouchListener true
             }
+
             gestureDetector.onTouchEvent(event)
             false
         }
@@ -223,7 +223,7 @@ class PdfViewerActivity : AppCompatActivity() {
 
     private fun isTouchOnHandPointer(x: Float, y: Float): Boolean {
         if (binding.ivVirtualPointer.visibility != View.VISIBLE) return false
-        val pad = 28f
+        val pad = 34f
         val left = binding.ivVirtualPointer.translationX - pad
         val top = binding.ivVirtualPointer.translationY - pad
         val right = binding.ivVirtualPointer.translationX + binding.ivVirtualPointer.width + pad
@@ -258,9 +258,6 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun moveHandPointer(x: Float, y: Float) {
-        if (binding.ivVirtualPointer.visibility != View.VISIBLE) {
-            binding.ivVirtualPointer.visibility = View.VISIBLE
-        }
         val maxX = (binding.pdfCanvasContainer.width - binding.ivVirtualPointer.width).coerceAtLeast(0).toFloat()
         val maxY = (binding.pdfCanvasContainer.height - binding.ivVirtualPointer.height).coerceAtLeast(0).toFloat()
         binding.ivVirtualPointer.translationX = x.coerceIn(0f, maxX)
@@ -342,7 +339,7 @@ class PdfViewerActivity : AppCompatActivity() {
 
         binding.actionPointerToggle.setOnClickListener {
             isPointerEnabled = !isPointerEnabled
-            isDraggingPointer = false
+            resetPointerDragState()
             if (isPointerEnabled) {
                 binding.ivVirtualPointer.visibility = View.VISIBLE
                 val centerX = (binding.pdfCanvasContainer.width / 2f) - (binding.ivVirtualPointer.width / 2f)
@@ -524,8 +521,14 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        resetPointerDragState()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        resetPointerDragState()
         renderExecutor.shutdownNow()
         try {
             pageCache.values.forEach { if (!it.isRecycled) it.recycle() }
